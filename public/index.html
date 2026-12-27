@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pixel Clicker 3D — кликай кристалл, строй империю!</title>
+<meta name="description" content="Мультиплеерный 3D кликер: огромный остров, живой чат, друзья на карте и сохранение прогресса.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; font-family:'Segoe UI', system-ui, -apple-system, Arial, sans-serif; background:#7ec8e3; }
+  #game-canvas { position:fixed; inset:0; display:block; touch-action:none; }
+
+  .panel {
+    background:rgba(20,26,38,.78); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.14);
+    border-radius:16px; color:#fff; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+
+  /* ---------- верхняя панель ---------- */
+  #topbar {
+    position:fixed; top:12px; left:50%; transform:translateX(-50%);
+    display:flex; gap:18px; align-items:center; padding:10px 22px; z-index:20; flex-wrap:wrap; justify-content:center; max-width:96vw;
+  }
+  #topbar .stat { text-align:center; line-height:1.15; }
+  #topbar .stat b { font-size:20px; display:block; text-shadow:0 2px 6px rgba(0,0,0,.4); }
+  #topbar .stat span { font-size:11px; opacity:.75; text-transform:uppercase; letter-spacing:.5px; }
+  #gold-val { color:#ffd93d; }
+  #cps-val { color:#7be0ff; }
+  #click-val { color:#95e06c; }
+  #me-badge { display:flex; align-items:center; gap:8px; font-weight:700; }
+  #me-dot { width:14px; height:14px; border-radius:50%; border:2px solid #fff; }
+
+  /* ---------- магазин ---------- */
+  #shop {
+    position:fixed; right:12px; top:84px; width:264px; max-height:calc(100vh - 210px);
+    overflow-y:auto; z-index:20; padding:12px; scrollbar-width:thin;
+  }
+  #shop h3 { font-size:15px; margin-bottom:8px; text-align:center; }
+  .shop-item {
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:12px;
+    color:#fff; padding:9px 10px; margin-bottom:7px; cursor:pointer; font-family:inherit; transition:transform .08s, background .15s;
+  }
+  .shop-item:hover { background:rgba(255,255,255,.16); }
+  .shop-item:active { transform:scale(.97); }
+  .shop-item:disabled { opacity:.45; cursor:not-allowed; }
+  .shop-item .icon { font-size:24px; width:34px; text-align:center; flex:none; }
+  .shop-item .info { flex:1; min-width:0; }
+  .shop-item .name { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .shop-item .desc { font-size:11px; opacity:.75; }
+  .shop-item .cost { font-size:12px; font-weight:800; color:#ffd93d; text-align:right; flex:none; }
+  .shop-item .owned { font-size:10px; opacity:.7; text-align:right; }
+  #shop::-webkit-scrollbar { width:6px; } #shop::-webkit-scrollbar-thumb { background:rgba(255,255,255,.3); border-radius:3px; }
+
+  /* ---------- чат ---------- */
+  #chatbox { position:fixed; left:12px; bottom:12px; width:340px; max-width:calc(100vw - 24px); z-index:20; padding:10px 12px; display:flex; flex-direction:column; }
+  #chat-log { height:150px; overflow-y:auto; font-size:13px; line-height:1.45; scrollbar-width:thin; margin-bottom:8px; }
+  #chat-log::-webkit-scrollbar { width:6px; } #chat-log::-webkit-scrollbar-thumb { background:rgba(255,255,255,.3); border-radius:3px; }
+  #chat-log .sys { color:#ffd93d; font-style:italic; }
+  #chat-log .nick { font-weight:800; }
+  #chat-form { display:flex; gap:6px; }
+  #chat-input {
+    flex:1; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:10px;
+    color:#fff; padding:8px 10px; font-size:13px; outline:none; font-family:inherit;
+  }
+  #chat-input::placeholder { color:rgba(255,255,255,.5); }
+  #chat-send { background:#2ea36b; color:#fff; border:none; border-radius:10px; padding:8px 14px; font-weight:700; cursor:pointer; font-family:inherit; }
+  #chat-send:hover { background:#35bd7c; }
+
+  /* ---------- онлайн и рейтинг ---------- */
+  #onlinebox { position:fixed; left:12px; top:84px; width:210px; z-index:20; padding:10px 12px; font-size:13px; }
+  #onlinebox h4, #leaderbox h4 { font-size:13px; margin-bottom:6px; opacity:.9; }
+  #online-list .row, #leader-list .row { display:flex; align-items:center; gap:7px; padding:2px 0; }
+  #online-list .dot { width:10px; height:10px; border-radius:50%; flex:none; border:1.5px solid #fff; }
+  #online-list .lvl { margin-left:auto; font-size:11px; opacity:.75; }
+  #leaderbox { position:fixed; right:12px; bottom:12px; width:240px; z-index:20; padding:10px 12px; font-size:13px; }
+  #leader-list .row .pos { width:20px; font-weight:800; color:#ffd93d; }
+  #leader-list .row .amt { margin-left:auto; color:#ffd93d; font-weight:700; }
+
+  /* ---------- подсказка управления ---------- */
+  #hint {
+    position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:15;
+    background:rgba(20,26,38,.65); color:#fff; font-size:12px; padding:7px 16px; border-radius:20px; pointer-events:none; text-align:center; max-width:92vw;
+  }
+
+  /* ---------- экран входа ---------- */
+  #login-overlay {
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(160deg, rgba(14,90,140,.88), rgba(20,26,38,.92));
+  }
+  #login-card { width:340px; max-width:92vw; padding:28px 26px; text-align:center; }
+  #login-card h1 { font-size:26px; margin-bottom:4px; }
+  #login-card p.sub { font-size:13px; opacity:.8; margin-bottom:16px; line-height:1.5; }
+  #login-card input {
+    width:100%; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); border-radius:12px;
+    color:#fff; padding:12px; font-size:15px; margin-bottom:10px; outline:none; font-family:inherit; text-align:center;
+  }
+  #login-card input:focus { border-color:#ffd93d; }
+  #login-btn {
+    width:100%; background:linear-gradient(180deg,#ffd93d,#f5a623); color:#3a2a00; border:none; border-radius:12px;
+    padding:13px; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 6px 0 #b97a12;
+  }
+  #login-btn:active { transform:translateY(4px); box-shadow:0 2px 0 #b97a12; }
+  #login-error { color:#ff8f8f; font-size:13px; min-height:18px; margin-top:10px; }
+  #login-card .note { font-size:11px; opacity:.65; margin-top:8px; line-height:1.5; }
+
+  /* ---------- всплывающие +N ---------- */
+  .float-num {
+    position:fixed; z-index:30; font-weight:900; color:#ffd93d; pointer-events:none;
+    text-shadow:0 2px 0 rgba(120,70,0,.8), 0 4px 10px rgba(0,0,0,.4); font-size:22px;
+    animation:floatUp .9s ease-out forwards;
+  }
+  @keyframes floatUp { to { transform:translateY(-90px) scale(1.15); opacity:0; } }
+
+  #toast {
+    position:fixed; top:78px; left:50%; transform:translateX(-50%); z-index:40;
+    background:rgba(20,26,38,.9); color:#fff; padding:10px 20px; border-radius:14px; font-size:14px;
+    opacity:0; transition:opacity .25s; pointer-events:none; border:1px solid rgba(255,255,255,.2); max-width:92vw; text-align:center;
+  }
+  #toast.show { opacity:1; }
+
+  @media (max-width: 820px) {
+    #onlinebox, #leaderbox { display:none; }
+    #shop { width:212px; top:76px; max-height:calc(100vh - 190px); }
+    #chatbox { width:250px; }
+    #chat-log { height:104px; }
+    #hint { display:none; }
+    #topbar .stat b { font-size:16px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<!-- верхняя панель -->
+<div id="topbar" class="panel" style="display:none">
+  <div class="stat"><b id="gold-val">0</b><span>золото 💰</span></div>
+  <div class="stat"><b id="cps-val">0</b><span>в секунду</span></div>
+  <div class="stat"><b id="click-val">+1</b><span>за клик</span></div>
+  <div id="me-badge"><span id="me-dot"></span><span id="me-name">?</span></div>
+</div>
+
+<!-- онлайн -->
+<div id="onlinebox" class="panel" style="display:none">
+  <h4>🏝️ На острове сейчас</h4>
+  <div id="online-list"></div>
+</div>
+
+<!-- магазин -->
+<div id="shop" class="panel" style="display:none">
+  <h3>🛒 Магазин улучшений</h3>
+  <div id="shop-list"></div>
+</div>
+
+<!-- рейтинг -->
+<div id="leaderbox" class="panel" style="display:none">
+  <h4>🏆 Богатейшие игроки</h4>
+  <div id="leader-list"></div>
+</div>
+
+<!-- чат -->
+<div id="chatbox" class="panel" style="display:none">
+  <div id="chat-log"></div>
+  <form id="chat-form">
+    <input id="chat-input" type="text" placeholder="Напиши что-нибудь…" maxlength="300" autocomplete="off">
+    <button id="chat-send" type="submit">➤</button>
+  </form>
+</div>
+
+<div id="hint" style="display:none">🖱️ Кликай по кристаллу &nbsp;•&nbsp; 🏝️ Тяни мышкой, чтобы осматривать остров &nbsp;•&nbsp; 🔍 Колесо — приближение</div>
+<div id="toast"></div>
+
+<!-- вход -->
+<div id="login-overlay">
+  <div id="login-card" class="panel">
+    <h1>💎 Pixel Clicker 3D</h1>
+    <p class="sub">Огромный остров, живой чат и друзья рядом.<br>Кликай кристалл, строй фермы и шахты!</p>
+    <input id="login-name" type="text" placeholder="Твой ник" maxlength="16" autocomplete="username">
+    <input id="login-pass" type="password" placeholder="Пароль" maxlength="64" autocomplete="current-password">
+    <button id="login-btn">▶ Играть</button>
+    <div id="login-error"></div>
+    <p class="note">Первый вход создаст аккаунт. Прогресс сохраняется на сервере — можно заходить с любого устройства.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
